@@ -40,10 +40,12 @@ module DiffLCS
     #
     # NOTE: Assumed to be smaller than before, and not moved.
     def in_old=(new_in_old)
-      return @empty = true unless new_in_old
-
-      @in_new = adjust(in_new, in_old, new_in_old)
-      @in_old = new_in_old
+      if new_in_old
+        @in_new = adjust(in_new, in_old, new_in_old)
+        @in_old = new_in_old
+      else
+        @empty = true
+      end
     end
 
     # Sets the in_new PositionRange, and updates the in_old too
@@ -52,10 +54,12 @@ module DiffLCS
     #
     # NOTE: Assumed to be smaller than before, and not moved.
     def in_new=(new_in_new)
-      return @empty = true unless new_in_new
-
-      @in_old = adjust(in_old, in_new, new_in_new)
-      @in_new = new_in_new
+      if new_in_new
+        @in_old = adjust(in_old, in_new, new_in_new)
+        @in_new = new_in_new
+      else
+        @empty = true
+      end
     end
 
     # Faster than size, but only tells the size to which was stepped.
