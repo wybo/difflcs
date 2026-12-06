@@ -1,22 +1,26 @@
-# -*- encoding: utf-8 -*-
-require File.expand_path('../lib/diff_l_c_s/version', __FILE__)
+# frozen_string_literal: true
 
-Gem::Specification.new do |gem|
-  gem.authors = ["Wybo Wiersma"]
-  gem.email = ["mail@wybowiersma.net"]
-  gem.description = "A resonably fast diff algoritm using longest common substrings that can also detect text that has moved"
-  gem.summary = "Diff algoritm that can detect text that has moved"
-  gem.homepage = "https://github.com/wybo/difflcs"
+require_relative "lib/diff_l_c_s/version"
 
-  gem.files = `git ls-files`.split($\)
-  gem.test_files = gem.files.grep(%r{^test/test_.*})
-  gem.name = "difflcs"
-  gem.require_paths = ["lib"]
-  gem.version = DiffLCS::VERSION
+Gem::Specification.new do |spec|
+  spec.name = "difflcs"
+  spec.version = DiffLCS::VERSION
+  spec.authors = ["Wybo Wiersma"]
+  spec.email = ["mail@wybowiersma.net"]
 
-  gem.add_development_dependency "rake"
-  gem.add_development_dependency "test-unit"
-  gem.add_development_dependency "require_relative"
+  spec.summary = "Diff algorithm that can detect text that has moved"
+  spec.description = "A reasonably fast diff algorithm using longest common substrings that " \
+                     "can also detect text that has moved"
+  spec.homepage = "https://github.com/wybo/difflcs"
+  spec.license = "MIT"
+  spec.required_ruby_version = ">= 3.4"
 
-  gem.add_dependency "positionrange"
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/master/CHANGELOG"
+  spec.metadata["rubygems_mfa_required"] = "true"
+
+  spec.files = Dir["lib/**/*.rb", "CHANGELOG", "LICENSE", "README.md"]
+  spec.require_paths = ["lib"]
+
+  spec.add_dependency "positionrange", ">= 0.8"
 end

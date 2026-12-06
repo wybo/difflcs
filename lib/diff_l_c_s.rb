@@ -1,127 +1,117 @@
+# frozen_string_literal: true
+
 #--#
-# Copyright: (c) 2006-2012 Wybo Wiersma <mail@wybowiersma.net>
+# Copyright: (c) 2006-2026 Wybo Wiersma <mail@wybowiersma.net>
 #
 # MIT Licensed
 #++#
 
-require 'position_range'
-require 'diff_l_c_s/version'
-require 'diff_l_c_s/counter'
-require 'diff_l_c_s/word_split_array'
+require "position_range"
+require_relative "diff_l_c_s/version"
+require_relative "diff_l_c_s/counter"
+require_relative "diff_l_c_s/word_split_array"
 
+# A reasonably fast diff algorithm using longest common substrings that can
+# also detect text that has moved.
+#
+# Can be included, to add diff and word_diff to strings (as is done when
+# 'diff_l_c_s/string' is required).
 module DiffLCS
   class << self
-    # Diffs the current logi_version and the logi's body_text with the
-    # logi_versions body_text given and returns a hash containing:
+    # Diffs the old array with the new array and returns a hash containing:
     #
-    # <tt>:matched_old</tt> = the position_ranges in the old text for
-    #     the places where the new matches the old.
-    # <tt>:remaining_new</tt> = the position-ranges for the part of
-    #     the new text that remains unmatched in the old
+    # <tt>:matched_old</tt> = the position-ranges in the old array for the
+    #     places where the new matches the old.
+    # <tt>:matched_new</tt> = the position-ranges in the new array for the
+    #     places where the new matches the old, sorted by position.
     #
-    # Valid options are:
-    # * <tt>:minimum_lcs_size</tt> = the minimum size of LCS-es to allow
-    #
-    def diff(old_arr, new_arr, options = {})
-      minimum_lcs_size = options[:minimum_lcs_size] || 0
-      diff_hash = DiffLCS.longest_common_sub_strings(old_arr, new_arr,
-          :minimum_lcs_size => minimum_lcs_size)
-      original_matched_old = diff_hash[:matched_old]
-      matched_old = PositionRange::List.new
-      original_matched_new = diff_hash[:matched_new]
-      matched_new = original_matched_new.sort
-      i = 0
-      while i < original_matched_old.size
-        matched_old[matched_new.index(original_matched_new[i])] =
-            original_matched_old[i]
-        i += 1
-      end
-
-      return {:matched_old => matched_old,
-              :matched_new => matched_new}
-    end
-
-    # Words are non-spaces or groups of spaces delimited by either
-    # spaces or the beginning or the end of the string.
-    #
-    def word_diff(old_string, new_string, options = {})
-      old_w_s_arr = DiffLCS::WordSplitArray.new(old_string)
-      new_w_s_arr = DiffLCS::WordSplitArray.new(new_string)
-      diff = DiffLCS.diff(old_w_s_arr, new_w_s_arr, options)
-      return {:matched_old => old_w_s_arr.translate_to_pos(diff[:matched_old]),
-              :matched_new => new_w_s_arr.translate_to_pos(diff[:matched_new])}
-    end
-
-    # Returns a PositionRange::List containing pointers to the Longest
-    # Common Substrings (not Subsequences) of the Arrays or an empty
-    # PositionRange::List if none was found.
+    # The ranges in both lists correspond: the first range in matched_old
+    # contains the same elements as the first range in matched_new, etc.
     #
     # Valid options are:
-    # * <tt>:minimum_lcs_size</tt> = the minimum size of LCS-es to allow
-    #
-    # The returned List is sorted by LCS-size.
-    #
-    def longest_common_sub_strings(old_arr, new_arr, options = {})
-      minimum_lcs_size = options[:minimum_lcs_size] || 0
+    # * <tt>minimum_lcs_size</tt> = common substrings have to be longer than
+    #   this to be matched
+    def diff(old_arr, new_arr, minimum_lcs_size: 0)
+      lcs = longest_common_sub_strings(old_arr, new_arr, minimum_lcs_size:)
+      matched_old, matched_new = lcs[:matched_old].zip(lcs[:matched_new]).sort_by(&:last).transpose
 
-      counter_hash = Hash.new
-      counter_array = Array.new
-      old_arr.each_with_index do |old_el, old_i|
-        counter_hash[old_i] = Hash.new
-        new_arr.each_with_index do |new_el, new_i|
-          if old_el == new_el
-            if new_i > 0 and old_i > 0 and counter_hash[old_i - 1][new_i - 1]
-              counter_hash[old_i][new_i] = counter_hash[old_i - 1][new_i - 1]
-              counter_hash[old_i][new_i].step_up
-            else
-              counter = Counter.new(old_i, new_i)
-              counter_hash[old_i][new_i] = counter
-              counter_array.push(counter)
-            end
-          end
+      { matched_old: PositionRange::List.new(matched_old.to_a),
+        matched_new: PositionRange::List.new(matched_new.to_a) }
+    end
+
+    # Diffs the words of the old string with those of the new string, see
+    # diff. The returned position-ranges point to characters.
+    #
+    # Words are html-tags, groups of word-characters, or groups of anything
+    # else (like whitespace and punctuation).
+    def word_diff(old_string, new_string, **)
+      old_words = WordSplitArray.new(old_string)
+      new_words = WordSplitArray.new(new_string)
+      diff = diff(old_words, new_words, **)
+
+      { matched_old: old_words.translate_to_pos(diff[:matched_old]),
+        matched_new: new_words.translate_to_pos(diff[:matched_new]) }
+    end
+
+    # Returns a hash with two PositionRange::Lists (<tt>:matched_old</tt> and
+    # <tt>:matched_new</tt>) containing pointers to the Longest Common
+    # Substrings (not Subsequences) of the arrays, or with empty lists if
+    # none were found.
+    #
+    # Valid options are:
+    # * <tt>minimum_lcs_size</tt> = common substrings have to be longer than
+    #   this to be matched
+    #
+    # The returned lists are sorted by LCS-size, largest first.
+    def longest_common_sub_strings(old_arr, new_arr, minimum_lcs_size: 0)
+      counters = common_sub_string_counters(old_arr, new_arr)
+      counters.select! { it.step_size > minimum_lcs_size }
+
+      in_old = PositionRange::List.new
+      in_new = PositionRange::List.new
+      # takes the largest one each time, and removes what it covers from the
+      # others
+      while (largest = counters.sort!.pop)
+        counters.reject! do |counter|
+          counter.in_old -= largest.in_old if counter.in_old.overlap?(largest.in_old)
+          counter.in_new -= largest.in_new if counter.in_new.overlap?(largest.in_new)
+          counter.size <= minimum_lcs_size
         end
+        in_old << largest.in_old
+        in_new << largest.in_new
       end
 
-      in_old_p_r_list = PositionRange::List.new
-      in_new_p_r_list = PositionRange::List.new
+      { matched_old: in_old, matched_new: in_new }
+    end
 
-      counter_array = counter_array.select {|co| co.step_size > minimum_lcs_size}
+    private
 
-      while counter = counter_array.sort!.pop
-        i = 0
-        while i < counter_array.size
-          if counter_array[i].in_old === counter.in_old
-            counter_array[i].in_old = counter_array[i].in_old - counter.in_old
-          end
-          if counter_array[i].in_new === counter.in_new
-            counter_array[i].in_new = counter_array[i].in_new - counter.in_new
-          end
-          if counter_array[i].size <= minimum_lcs_size
-            counter_array.delete_at(i)
+    # Returns a Counter for every common substring of the two arrays that
+    # cannot be extended further to the left.
+    def common_sub_string_counters(old_arr, new_arr)
+      new_positions = Hash.new { |hash, element| hash[element] = [] }
+      new_arr.each_with_index { |element, new_i| new_positions[element] << new_i }
+
+      counters = []
+      previous_row = {}
+      old_arr.each_with_index do |element, old_i|
+        row = {}
+        new_positions.fetch(element, []).each do |new_i|
+          if (counter = previous_row[new_i - 1])
+            row[new_i] = counter.step_up
           else
-            i += 1
+            counters << (row[new_i] = Counter.new(old_i, new_i))
           end
         end
-        in_old_p_r_list.push(counter.in_old)
-        in_new_p_r_list.push(counter.in_new)
+        previous_row = row
       end
-      return {:matched_old => in_old_p_r_list,
-          :matched_new => in_new_p_r_list}
+      counters
     end
   end
 
-  # Diffs self with other, see DiffLCS#diff
-  #
-  def diff(other, options = {})
-    DiffLCS.diff(self.split(''), other.split(''), options)
-  end
+  # Diffs the characters of self with those of other, see DiffLCS.diff
+  def diff(other, **) = DiffLCS.diff(chars, other.chars, **)
 
-  # Diffs words in self with other, see DiffLCS#diff
-  #
-  # Words are non-spaces or groups of spaces delimited by either
-  # spaces or the beginning or the end of the string.
-  #
-  def word_diff(other, options = {})
-    DiffLCS.word_diff(self, other, options)
-  end
+  # Diffs the words in self with those in other, see DiffLCS.word_diff
+  def word_diff(other, **) = DiffLCS.word_diff(self, other, **)
 end

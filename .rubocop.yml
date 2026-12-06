@@ -1,0 +1,25 @@
+plugins:
+  - rubocop-minitest
+  - rubocop-rake
+
+AllCops:
+  TargetRubyVersion: 3.4
+  NewCops: enable
+  SuggestExtensions: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/Documentation:
+  Exclude:
+    - "test/**/*"
+
+# The algorithms are easier to follow when kept together
+Metrics:
+  Enabled: false
+
+Minitest/MultipleAssertions:
+  Enabled: false
+
+Layout/LineLength:
+  Max: 110
