@@ -1,3 +1,18 @@
+*0.7.0* (6 December 2026)
+
+* Modernized for Ruby 3.4 and up (tested on Ruby 4.0), requires
+  positionrange 0.8
+* Options are now keyword arguments
+* Much faster and lighter on memory for larger inputs: only elements that
+  actually occur in both arrays are compared (elements are now matched by
+  hash-equality, as in Hash keys, rather than by ==)
+* Word-diffs now treat non-ASCII letters as part of words, rather than as
+  whitespace
+* diff now returns a PositionRange::List for :matched_new as well
+* Fixed the documentation of the returned hash
+* Tests moved to Minitest and extended with edge cases
+
+
 *0.6.9* (24 June 2012)
 
 * Moved to Github

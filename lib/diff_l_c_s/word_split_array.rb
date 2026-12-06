@@ -1,44 +1,37 @@
-class DiffLCS::WordSplitArray < Array
-  ### Constants
+# frozen_string_literal: true
 
-  # Used as a separator
-  SEPARATOR = "\031" # The Unit Separator character
-
-  ### Constructors
-
-  # Splits the words, and treats whitespace correctly.
+module DiffLCS
+  # An array of the words of a text.
   #
-  def initialize(text)
-    old_end = 0
-    # splits for html-tags, for any non-word-characters & for SEPARATORs
-    treated = text.scan(/<\/?\w+>|[^\w<\/>#{SEPARATOR}]+|#{SEPARATOR}/) do |literal|
-      match = $~
-      if match.begin(0) > old_end
-        self.push(text[old_end...match.begin(0)])
+  # Words are html-tags, groups of word-characters, or groups of anything
+  # else (like whitespace and punctuation), so joining the array always
+  # gives back the original text.
+  class WordSplitArray < Array
+    # Used as a separator, always a word by itself
+    SEPARATOR = "\031"
+
+    # Matches html-tags, groups of non-word-characters and SEPARATORs
+    SPLIT_RE = %r{</?[[:word:]]+>|[^[:word:]</>#{SEPARATOR}]+|#{SEPARATOR}}
+
+    # Splits the words, and treats whitespace correctly.
+    def initialize(text)
+      super()
+      old_end = 0
+      text.scan(SPLIT_RE) do |literal|
+        match = Regexp.last_match
+        push(text[old_end...match.begin(0)]) if match.begin(0) > old_end
+        push(literal)
+        old_end = match.end(0)
       end
-      self.push(literal)
-      old_end = match.end(0)
+      push(text[old_end..]) if old_end < text.size
     end
-    if old_end < text.size
-      self.push(text[old_end...text.size])
-    end
-  end
 
-  ### Methods
-
-  # Translates word-positions to character-positions.
-  #
-  def translate_to_pos(positions)
-    word_p = 0
-    temp_array = [0]
-    i = 0
-    while i < self.size
-      word_p += self[i].size
-      temp_array.push(word_p)
-      i += 1
+    # Translates word-positions to character-positions.
+    def translate_to_pos(positions)
+      offsets = each_with_object([0]) { |word, sums| sums << (sums.last + word.size) }
+      PositionRange::List.new(
+        positions.map { it.new_dup(offsets[it.begin], offsets[it.end]) }
+      )
     end
-    return PositionRange::List.new(
-        positions.collect {|position| position.new_dup(
-            temp_array[position.begin], temp_array[position.end])})
   end
 end
