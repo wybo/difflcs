@@ -1,7 +1,7 @@
 # Diff Longest Common Sub String
   "The diff sniffing out texts every move"
 
-A resonably fast diff algoritm using longest common substrings that
+A reasonably fast diff algorithm using longest common substrings that
 can also detect text that has moved.
 
 ## Usage
@@ -10,7 +10,6 @@ First require it.
 
   $ irb
 
-  > require 'rubygems'
   > require 'difflcs'
 
 Then it can be used on any set of arrays, in this example 123456789
@@ -20,10 +19,10 @@ the left.
 
 NOTE: They are arrays, not strings.
 
-  > DiffLCS.diff('123456789'.split(''), '120678934'.split('')) 
+  > DiffLCS.diff('123456789'.chars, '120678934'.chars) 
   => {
-       :matched_old=>[0...2, 5...9, 2...4],
-       :matched_new=>[0...2, 3...7, 7...9]
+       matched_old: [0...2, 5...9, 2...4],
+       matched_new: [0...2, 3...7, 7...9]
      }
 
 As you see it can sniff out text that has moved too.
@@ -31,10 +30,10 @@ As you see it can sniff out text that has moved too.
 A minimum overlap size can be provided for speed purposes, and to
 prevent too many matches;
 
-  > DiffLCS.diff('123456789'.split(''), '120678934'.split(''), :minimum_lcs_size => 3)
+  > DiffLCS.diff('123456789'.chars, '120678934'.chars, minimum_lcs_size: 3)
   => {
-       :matched_old => PositionRange::List.from_s('5,9'),
-       :matched_new => PositionRange::List.from_s('3,7')
+       matched_old: PositionRange::List.from_s('5,9'),
+       matched_new: PositionRange::List.from_s('3,7')
      }
 
 Diff can be called directly on strings too, if 'diff_l_c_s/string' is required.
@@ -42,9 +41,11 @@ Diff can be called directly on strings too, if 'diff_l_c_s/string' is required.
   > require 'diff_l_c_s/string'
   > '123'.diff('321')
   => {
-       :matched_old=>[2...3, 1...2, 0...1],
-       :matched_new=>[0...1, 1...2, 2...3]
+       matched_old: [2...3, 1...2, 0...1],
+       matched_new: [0...1, 1...2, 2...3]
      }
+
+DiffLCS requires Ruby 3.4 or newer.
 
 ## Installation
 
@@ -75,3 +76,5 @@ the corresponding unit test(s).
 3. Commit your changes (`git commit -am 'Added some feature'`)
 4. Push to the branch (`git push origin my-new-feature`)
 5. Create new Pull Request
+
+Run the tests and the linter with `bundle exec rake`.
